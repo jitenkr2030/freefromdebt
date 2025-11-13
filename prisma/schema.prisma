@@ -1,0 +1,174 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+  
+  // For production, consider using PostgreSQL or MySQL
+  // provider = "postgresql"
+  // url      = env("DATABASE_URL")
+  
+  // Connection pooling configuration
+  // shadowDatabaseUrl = env("SHADOW_DATABASE_URL") // PostgreSQL only
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  debts         Debt[]
+  payments      Payment[]
+  budgets       Budget[]
+  expenses      Expense[]
+  milestones    Milestone[]
+  achievements  Achievement[]
+  challenges    Challenge[]
+  userSettings  UserSettings?
+  aiAdvice      AiAdvice[]
+}
+
+model UserSettings {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  currency             String   @default("USD")
+  debtStrategy         String   @default("snowball")
+  notificationsEnabled Boolean  @default(true)
+  gamificationEnabled  Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Debt {
+  id            String   @id @default(cuid())
+  name          String
+  type          String
+  initialAmount Float
+  currentBalance Float
+  interestRate  Float
+  minimumPayment Float
+  dueDate       Int?
+  status        String   @default("active")
+  userId        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  amount      Float
+  date        DateTime
+  description String?
+  debtId      String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  debt Debt @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  amount      Float
+  spent       Float    @default(0)
+  period      String   @default("monthly")
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  amount      Float
+  description String
+  category    String
+  date        DateTime
+  budgetId    String?
+  userId      String
+  createdAt   DateTime @default(now())
+
+  budget Budget? @relation(fields: [budgetId], references: [id], onDelete: SetNull)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Milestone {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  targetAmount  Float
+  currentAmount Float     @default(0)
+  category      String
+  status        String    @default("active")
+  targetDate    DateTime?
+  completedAt   DateTime?
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String   @default("star")
+  category    String
+  points      Int      @default(0)
+  unlockedAt  DateTime
+  userId      String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Challenge {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  type        String
+  targetValue Float
+  currentValue Float     @default(0)
+  startDate   DateTime
+  endDate     DateTime
+  status      String    @default("pending")
+  reward      String
+  userId      String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AiAdvice {
+  id        String   @id @default(cuid())
+  type      String
+  advice    String
+  context   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
